@@ -9,8 +9,7 @@
 
 interface Env {
   ASSETS: Fetcher;
-  // Cloud Run service URL, e.g. https://birdhouse-api-xxxxx-uc.a.run.app.
-  // Passed at deploy time (--var API_ORIGIN:...), never committed.
+  // Cloud Run service URL; a `var` in wrangler.jsonc.
   API_ORIGIN: string;
 }
 
@@ -32,7 +31,7 @@ export default {
 
 async function proxyAPI(request: Request, env: Env, ctx: ExecutionContext, url: URL): Promise<Response> {
   if (!env.API_ORIGIN) {
-    return Response.json({ error: "API_ORIGIN is not configured" }, { status: 503 });
+    return unavailable();
   }
 
   const path = url.pathname.slice("/api".length) || "/";
@@ -58,12 +57,17 @@ async function proxyAPI(request: Request, env: Env, ctx: ExecutionContext, url: 
   headers.set("x-forwarded-proto", url.protocol.replace(":", ""));
 
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
-  const upstream = await fetch(target, {
-    method: request.method,
-    headers,
-    body: hasBody ? request.body : null,
-    redirect: "manual",
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(target, {
+      method: request.method,
+      headers,
+      body: hasBody ? request.body : null,
+      redirect: "manual",
+    });
+  } catch {
+    return unavailable();
+  }
 
   if (!cacheable || upstream.status !== 200) {
     return upstream;
@@ -73,4 +77,13 @@ async function proxyAPI(request: Request, env: Env, ctx: ExecutionContext, url: 
   response.headers.set("cache-control", `public, max-age=${CACHE_SECONDS}`);
   ctx.waitUntil(cache.put(cacheKey, response.clone()));
   return response;
+}
+
+// The API didn't answer (mid-deploy, or a cold start that failed). Same
+// error shape the API uses, so the app's fetch wrapper shows it as-is.
+function unavailable(): Response {
+  return Response.json(
+    { error: "The birdhouse API is unavailable right now. Try again in a minute." },
+    { status: 503, headers: { "cache-control": "no-store", "retry-after": "60" } },
+  );
 }

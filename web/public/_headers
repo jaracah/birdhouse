@@ -1,0 +1,9 @@
+# Static files only (Workers assets); /api responses carry their own headers.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# Vite fingerprints everything under /assets, so a file there never changes.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

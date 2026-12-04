@@ -41,7 +41,7 @@ docker compose up -d
 ## Deploying
 
 ```
-<BIRDHOUSE_DOMAIN>  Cloudflare Worker (web/): the React app, and /api/* forwarded to the API
+<your domain>      Cloudflare Worker (web/): the React app, and /api/* forwarded to the API
                     Cloud Run "birdhouse-api" (api/), scales to zero
                     Neon Postgres + GCS uploads bucket
 ```
@@ -52,11 +52,12 @@ docker compose up -d
   (Neon, the Google sign-in client, the first apply). Prod settings are
   `api/config/config.prod.json`, plus env from terraform: `DB_HOST`, `DB_USER`, `DB_NAME`,
   `DB_PASSWORD` (Secret Manager), `STORAGE_BUCKET`, `OAUTH_AUDIENCE`.
-- **Web**: `web/wrangler.jsonc` + `web/worker/index.ts`, deployed by
-  `.github/workflows/deploy-web.yml` (the repo settings it needs are listed at its top).
-  Built with `VITE_API_BASE_URL=/api` (`web/.env.production`), so the browser only talks
-  to its own origin. Public GETs (`/devices/status`, `/uploads/latest`,
-  `/uploads/device/*`) are cached at the edge for 15 s.
+- **Web**: a Cloudflare Worker (`web/wrangler.jsonc`, `web/worker/index.ts`) that
+  Cloudflare builds and deploys from this repo, like koji's site. `web/README.md`
+  has the one-time dashboard setup. Built with `VITE_API_BASE_URL=/api`
+  (`web/.env.production`), so the browser only talks to its own origin. Public
+  GETs (`/devices/status`, `/uploads/latest`, `/uploads/device/*`) are cached at
+  the edge for 15 s.
 - **No MQTT in prod**: Cloud Run can't hold a subscription while scaled to zero.
   Devices report status with `POST /devices/status` (JSON object, `x-api-key`) and
   poll `GET /commands/pending`. MQTT still works locally when `mqtt` is configured.

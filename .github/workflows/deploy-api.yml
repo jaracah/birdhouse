@@ -18,6 +18,10 @@ on:
         description: Rebuild and deploy even if nothing changed
         type: boolean
         default: false
+      build_only:
+        description: Build and push the image and stop; Cloud Run doesn't move
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,3 +39,4 @@ jobs:
       service: birdhouse-api
       workdir: api
       force_rebuild: ${{ inputs.force_rebuild || false }}
+      build_only: ${{ inputs.build_only || false }}
