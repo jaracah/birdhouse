@@ -1,0 +1,21 @@
+// The birdhouse site on Cloudflare Workers (static assets + /api proxy).
+// Deployed by .github/workflows/deploy-web.yml, which passes the two values
+// that differ per deployment as flags rather than committing them:
+//   --domain <BIRDHOUSE_DOMAIN>         the custom domain (zone must be on this account)
+//   --var API_ORIGIN:<Cloud Run URL>    where /api/* is forwarded
+// The same flags work from a laptop: npm run build && npx wrangler deploy --domain ... --var ...
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "birdhouse",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

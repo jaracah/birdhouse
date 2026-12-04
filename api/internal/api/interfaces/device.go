@@ -25,6 +25,7 @@ type DeviceService interface {
 	AuthenticateAllowInactive(ctx context.Context, apiKey string) (*models.Device, error)
 	List(ctx context.Context) ([]models.Device, error)
 	ListStatus(ctx context.Context) ([]models.DeviceStatus, error)
+	ReportStatus(ctx context.Context, id string, status []byte) error
 	Update(ctx context.Context, id string, req *models.UpdateDeviceRequest) (*models.Device, error)
 	Delete(ctx context.Context, id string) error
 	RotateKey(ctx context.Context, id string) (*models.RotateKeyResponse, error)
@@ -37,6 +38,7 @@ type DeviceHandler interface {
 	GetConfig(w http.ResponseWriter, r *http.Request)
 	List(w http.ResponseWriter, r *http.Request)
 	Status(w http.ResponseWriter, r *http.Request)
+	ReportStatus(w http.ResponseWriter, r *http.Request)
 	Update(w http.ResponseWriter, r *http.Request)
 	Delete(w http.ResponseWriter, r *http.Request)
 	RotateKey(w http.ResponseWriter, r *http.Request)

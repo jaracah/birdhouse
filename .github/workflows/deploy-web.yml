@@ -1,0 +1,64 @@
+# Web -> Cloudflare Workers (static assets + the /api proxy to Cloud Run).
+#
+# Repository settings this needs (Settings > Secrets and variables > Actions):
+#   secret   CLOUDFLARE_API_TOKEN   token with "Workers Scripts: Edit" on the account and
+#                                   "Workers Routes: Edit" + "DNS: Edit" on the zone
+#   variable CLOUDFLARE_ACCOUNT_ID
+#   variable BIRDHOUSE_DOMAIN       the site's hostname, e.g. birdhouse.example.com
+#   variable BIRDHOUSE_API_ORIGIN   Cloud Run URL: `terraform output api_uri` in jaracah.gcp stacks/birdhouse
+#   variable GOOGLE_CLIENT_ID       OAuth web client id for admin sign-in (public value)
+name: deploy web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/deploy-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    env:
+      BIRDHOUSE_DOMAIN: ${{ vars.BIRDHOUSE_DOMAIN }}
+      API_ORIGIN: ${{ vars.BIRDHOUSE_API_ORIGIN }}
+      VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check configuration
+        run: |
+          missing=""
+          for v in BIRDHOUSE_DOMAIN API_ORIGIN VITE_GOOGLE_CLIENT_ID CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::missing repository settings:$missing (see the header of deploy-web.yml)"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - name: Deploy
+        run: npx wrangler deploy --domain "$BIRDHOUSE_DOMAIN" --var "API_ORIGIN:$API_ORIGIN"

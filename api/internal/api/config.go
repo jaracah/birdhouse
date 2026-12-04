@@ -111,6 +111,21 @@ func applyEnvOverrides(cfg *Config) {
 		if v := os.Getenv("DB_PASSWORD"); v != "" {
 			cfg.Database.Password = v
 		}
+		// Where the database is differs per deployment (Neon's endpoint host
+		// is only known once the project exists), so the deployment sets it.
+		overrideOptions(&cfg.Database.Options, map[string]string{
+			"host": os.Getenv("DB_HOST"),
+			"user": os.Getenv("DB_USER"),
+			"name": os.Getenv("DB_NAME"),
+		})
+	}
+	if cfg.Storage != nil {
+		if v := os.Getenv("STORAGE_BUCKET"); v != "" {
+			if cfg.Storage.Options == nil {
+				cfg.Storage.Options = map[string]string{}
+			}
+			cfg.Storage.Options["bucket"] = v
+		}
 	}
 	if cfg.AI != nil {
 		if v := os.Getenv("ANTHROPIC_API_KEY"); v != "" {
@@ -121,6 +136,30 @@ func applyEnvOverrides(cfg *Config) {
 		if v := os.Getenv("MQTT_PASSWORD"); v != "" {
 			cfg.MQTT.Password = v
 		}
+	}
+}
+
+// overrideOptions sets each non-empty value on a JSON options object, leaving
+// every other key as the config file wrote it.
+func overrideOptions(raw *json.RawMessage, values map[string]string) {
+	opts := map[string]any{}
+	if len(*raw) > 0 {
+		if err := json.Unmarshal(*raw, &opts); err != nil {
+			return // validate/parse later reports the malformed file
+		}
+	}
+	changed := false
+	for k, v := range values {
+		if v != "" {
+			opts[k] = v
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	if b, err := json.Marshal(opts); err == nil {
+		*raw = b
 	}
 }
 

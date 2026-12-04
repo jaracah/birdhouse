@@ -28,7 +28,8 @@
     ],
     "device_lenient_routes": [
       "GET /commands/pending",
-      "GET /devices/config"
+      "GET /devices/config",
+      "POST /devices/status"
     ]
   },
   "oauth": {

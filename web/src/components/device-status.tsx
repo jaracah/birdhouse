@@ -17,7 +17,6 @@ interface DeviceStatus {
   id: string;
   name: string;
   location: string;
-  active: boolean;
   online: boolean;
   last_seen_at: string | null;
   last_status: DeviceLastStatus | null;
@@ -52,7 +51,7 @@ export function DeviceStatusPanel({ selectedDeviceId, onSelectDevice }: DeviceSt
     return (
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-lg">Devices</CardTitle>
+          <CardTitle className="text-lg">Birdhouses</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <Skeleton className="h-8 w-full" />
@@ -66,10 +65,10 @@ export function DeviceStatusPanel({ selectedDeviceId, onSelectDevice }: DeviceSt
     return (
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-lg">Devices</CardTitle>
+          <CardTitle className="text-lg">Birdhouses</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">No devices registered</p>
+          <p className="text-sm text-muted-foreground">No active birdhouses right now</p>
         </CardContent>
       </Card>
     );
@@ -78,7 +77,7 @@ export function DeviceStatusPanel({ selectedDeviceId, onSelectDevice }: DeviceSt
   return (
     <Card className="w-full">
       <CardHeader>
-        <CardTitle className="text-lg">Devices</CardTitle>
+        <CardTitle className="text-lg">Birdhouses</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {devices.map((device) => (
@@ -117,7 +116,7 @@ export function DeviceStatusPanel({ selectedDeviceId, onSelectDevice }: DeviceSt
                 </span>
               )}
               <Badge variant={device.online ? "default" : "secondary"}>
-                {device.online ? "Online" : device.active ? "Offline" : "Inactive"}
+                {device.online ? "Online" : "Offline"}
               </Badge>
             </div>
           </button>

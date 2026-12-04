@@ -93,7 +93,7 @@ export function DeviceImages({ deviceId }: DeviceImagesProps) {
           <p className="text-sm text-muted-foreground">No images from this device yet</p>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <div className={`grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-3 ${loading ? "opacity-50" : ""}`}>
               {images.map((upload, index) => (
                 <a
                   key={upload.id}
@@ -123,7 +123,7 @@ export function DeviceImages({ deviceId }: DeviceImagesProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!pagination.has_prev}
+                  disabled={loading || !pagination.has_prev}
                   onClick={() => setPage((p) => p - 1)}
                 >
                   Previous
@@ -134,7 +134,7 @@ export function DeviceImages({ deviceId }: DeviceImagesProps) {
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={!pagination.has_next}
+                  disabled={loading || !pagination.has_next}
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Next

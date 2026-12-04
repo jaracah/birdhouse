@@ -114,6 +114,13 @@ func (s *Service) ListStatus(ctx context.Context) ([]models.DeviceStatus, error)
 	return statuses, nil
 }
 
+// ReportStatus stores a device's self-reported status over HTTP. Same write
+// as the MQTT status subscriber, for deployments without a broker (the API
+// on Cloud Run scales to zero and cannot hold a subscription).
+func (s *Service) ReportStatus(ctx context.Context, id string, status []byte) error {
+	return s.repo.UpdateStatus(ctx, id, status)
+}
+
 func (s *Service) Update(ctx context.Context, id string, req *models.UpdateDeviceRequest) (*models.Device, error) {
 	device, err := s.repo.GetByID(ctx, id)
 	if err != nil {
