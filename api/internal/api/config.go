@@ -114,9 +114,10 @@ func applyEnvOverrides(cfg *Config) {
 		// Where the database is differs per deployment (Neon's endpoint host
 		// is only known once the project exists), so the deployment sets it.
 		overrideOptions(&cfg.Database.Options, map[string]string{
-			"host": os.Getenv("DB_HOST"),
-			"user": os.Getenv("DB_USER"),
-			"name": os.Getenv("DB_NAME"),
+			"host":     os.Getenv("DB_HOST"),
+			"user":     os.Getenv("DB_USER"),
+			"name":     os.Getenv("DB_NAME"),
+			"ssl_mode": os.Getenv("DB_SSL_MODE"), // Neon requires TLS; config.dev.json targets a local Postgres without it
 		})
 	}
 	if cfg.Storage != nil {

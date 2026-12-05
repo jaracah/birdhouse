@@ -10,6 +10,7 @@ func TestProdConfigEnvOverrides(t *testing.T) {
 	t.Setenv("DB_USER", "birdhouse_app")
 	t.Setenv("STORAGE_BUCKET", "example-uploads")
 	t.Setenv("PORT", "9999")
+	t.Setenv("DB_SSL_MODE", "verify-full")
 
 	cfg, err := LoadConfig("../../config/config.prod.json")
 	if err != nil {
@@ -23,7 +24,10 @@ func TestProdConfigEnvOverrides(t *testing.T) {
 	if db["host"] != "ep-example.us-east-2.aws.neon.tech" || db["user"] != "birdhouse_app" {
 		t.Errorf("db host/user not overridden: %v", db)
 	}
-	if db["name"] != "birdhouse" || db["ssl_mode"] != "require" {
+	if db["ssl_mode"] != "verify-full" {
+		t.Errorf("ssl_mode not overridden: %v", db["ssl_mode"])
+	}
+	if db["name"] != "birdhouse" || db["port"] != "5432" {
 		t.Errorf("file values lost: %v", db)
 	}
 	if cfg.Storage.Options["bucket"] != "example-uploads" {
