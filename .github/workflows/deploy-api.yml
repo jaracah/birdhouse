@@ -1,6 +1,8 @@
 # API -> Cloud Run, through jaracah.gcp's reusable deploy (keyless: GitHub
 # OIDC -> WIF). Terraform (jaracah.gcp stacks/birdhouse) owns the service's
-# shape; this only ships images. The reusable workflow diffs against the
+# shape; this only ships images. Each new image first runs `api migrate up`
+# as the birdhouse-migrate Cloud Run Job; the service moves only if that
+# succeeds. The reusable workflow diffs against the
 # deployed tag, so a push that doesn't touch the API's packages is a no-op.
 # Reads the Actions variables jaracah.gcp iam/ writes onto this repo:
 # WIF_PROVIDER, WIF_SERVICE_ACCOUNT, GCP_REGISTRY, GCP_ZONE.
@@ -37,6 +39,7 @@ jobs:
     with:
       app: api
       service: birdhouse-api
+      migrate_job: birdhouse-migrate
       workdir: api
       force_rebuild: ${{ inputs.force_rebuild || false }}
       build_only: ${{ inputs.build_only || false }}

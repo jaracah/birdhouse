@@ -12,6 +12,20 @@ psql
 \c birdhouse
 ```
 
+Schema changes are files in `api/migrations/` (`NNN_name.sql`, applied in order,
+each once). They're embedded in the API binary:
+
+```sh
+cd ./api
+go run ./cmd/api migrate status   # applied / pending
+go run ./cmd/api migrate up       # apply pending
+go run ./cmd/api migrate mark-all # once, on a database you migrated by hand with psql
+```
+
+Never edit a migration that has been applied (`up` refuses a changed file). Add a
+new one, and only expand the schema (add columns/tables; drop or rename in a
+later release), so the previous API version still runs against it.
+
 ### API
 
 ```sh
@@ -46,6 +60,9 @@ docker compose up -d
                     Neon Postgres + GCS uploads bucket
 ```
 
+- **Database**: Neon Postgres. Migrations deploy with the API: each new image runs
+  `api migrate up` as the `birdhouse-migrate` Cloud Run Job first, and the service
+  only moves if it succeeds.
 - **API**: `api/Dockerfile`, deployed to Cloud Run by `.github/workflows/deploy-api.yml`
   through `jaracah.gcp`'s reusable `deploy-cloudrun.yml`. Its infra (service, bucket,
   secret, IAM) is `jaracah.gcp/stacks/birdhouse`, whose README has the one-time bootstrap
