@@ -9,8 +9,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 )
+
+// maxStatusBytes caps a device status report; real ones are a few hundred bytes.
+const maxStatusBytes = 16 << 10
 
 const Name = "devices"
 
@@ -34,6 +38,7 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /", h.Create)
 	mux.HandleFunc("GET /", h.List)
 	mux.HandleFunc("GET /status", h.Status)
+	mux.HandleFunc("POST /status", h.ReportStatus)
 	mux.HandleFunc("GET /config", h.GetConfig)
 	mux.HandleFunc("GET /{id}", h.Get)
 	mux.HandleFunc("PUT /{id}", h.Update)
@@ -82,6 +87,37 @@ func (h *Handler) Status(w http.ResponseWriter, r *http.Request) {
 	}
 
 	responses.WriteJSON(w, statuses, http.StatusOK)
+}
+
+// ReportStatus accepts a device's status (API key auth) as a JSON object and
+// stores it as last_status, bumping last_seen_at. The HTTP twin of publishing
+// to birdhouse/<id>/status over MQTT.
+func (h *Handler) ReportStatus(w http.ResponseWriter, r *http.Request) {
+	deviceID, ok := r.Context().Value(constants.DeviceIDKey).(string)
+	if !ok || deviceID == "" {
+		responses.WriteError(w, "device not authenticated", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxStatusBytes))
+	if err != nil {
+		responses.WriteError(w, "status body too large or unreadable", http.StatusRequestEntityTooLarge)
+		return
+	}
+
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(body, &obj); err != nil {
+		responses.WriteError(w, "status must be a JSON object", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.service.ReportStatus(r.Context(), deviceID, body); err != nil {
+		h.logger.Error(fmt.Sprintf("failed to store status for device %s: %v", deviceID, err))
+		responses.WriteError(w, "failed to store status", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // GetConfig returns the config for the authenticated device (API key auth).

@@ -193,8 +193,9 @@ func (r *PostgreSQLRepository) ListStatus(ctx context.Context) ([]models.DeviceS
 
 	err := r.db.InTx(ctx, pgx.ReadCommitted, func(tx pgx.Tx) error {
 		query := `
-			select id, name, location, active, config, last_seen_at, last_status
+			select id, name, location, active, last_seen_at, last_status
 			from devices
+			where active
 			order by name asc
 		`
 		rows, err := tx.Query(ctx, query)
@@ -207,7 +208,7 @@ func (r *PostgreSQLRepository) ListStatus(ctx context.Context) ([]models.DeviceS
 			var s models.DeviceStatus
 			var dbID int
 			if err := rows.Scan(
-				&dbID, &s.Name, &s.Location, &s.Active, &s.Config,
+				&dbID, &s.Name, &s.Location, &s.Active,
 				&s.LastSeenAt, &s.LastStatus,
 			); err != nil {
 				return err

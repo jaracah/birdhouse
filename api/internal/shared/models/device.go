@@ -30,13 +30,15 @@ type Device struct {
 	UpdatedAt  time.Time       `json:"updated_at" db:"updated_at"`
 }
 
+// DeviceStatus is the PUBLIC view of a device (GET /devices/status, no auth):
+// active devices only, and nothing about how a device is tuned. Admin views
+// read models.Device instead.
 type DeviceStatus struct {
 	ID         string          `json:"id"`
 	Name       string          `json:"name"`
 	Location   string          `json:"location"`
 	Active     bool            `json:"active"`
 	Online     bool            `json:"online"`
-	Config     json.RawMessage `json:"config"`
 	LastSeenAt *time.Time      `json:"last_seen_at"`
 	LastStatus json.RawMessage `json:"last_status"`
 }

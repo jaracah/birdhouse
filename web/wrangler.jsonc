@@ -1,0 +1,28 @@
+// The birdhouse site as a Cloudflare Worker with static assets: dist/ (the
+// built React app) is served as it is, with unknown paths falling back to
+// index.html for client-side routing, and worker/index.ts runs only for
+// /api, which it forwards to the API on Cloud Run. README.md has the
+// dashboard side (Cloudflare builds and deploys this folder itself).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "birdhouse-web",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only the API is code; everything else is a static file and costs no
+    // Worker request.
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  // Not a secret: where /api/* goes. Cloud Run's deterministic URL
+  // (<service>-<project number>.<region>.run.app); check it against
+  // `terraform output api_uri` in jaracah.gcp stacks/birdhouse.
+  "vars": {
+    "API_ORIGIN": "https://birdhouse-api-752477632787.us-central1.run.app"
+  },
+  "observability": {
+    "enabled": true
+  }
+}
